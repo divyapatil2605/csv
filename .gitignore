@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build artifacts
+dist/
+**/dist/
+build/
+**/build/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Environment
+.env.local
+.env.*.local
+
+# Operating System
+.DS_Store
+Thumbs.db
+
+# Environment files with secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+!.env.sample
+!**/.env.sample
+
+# PII and database files
+issuer-vm/issuer-service/data/database.json
+verifier-vm/verifier-agent/data/verifier_db.json
+**/data/*.json
+!**/data/*.sample.json
+!**/data/*.example.json
+
+# Private keys and credentials
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Gitleaks
+gitleaks-report.*
+
+# IDE
+.vscode/
+.idea/

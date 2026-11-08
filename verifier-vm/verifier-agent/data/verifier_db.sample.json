@@ -1,0 +1,6 @@
+{
+  "_comment": "Sample verifier database. Copy to verifier_db.json for production use.",
+  "campaigns": [],
+  "submissions": [],
+  "verificationLogs": []
+}

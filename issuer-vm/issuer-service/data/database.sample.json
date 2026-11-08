@@ -1,0 +1,7 @@
+{
+  "_comment": "Sample database structure. Copy to database.json and populate with real data.",
+  "students": [],
+  "proposals": [],
+  "credentials": [],
+  "templates": []
+}
