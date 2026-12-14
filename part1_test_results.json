@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-08T14:57:09.687Z",
+  "timestamp": "2026-11-23T06:08:39.462Z",
   "totalPassed": 100,
   "totalFailed": 40,
   "tests": [
@@ -11,7 +11,7 @@
       "passed": 20,
       "failed": 0,
       "status": "PASS",
-      "avgLatencyMs": "7.30",
+      "avgLatencyMs": "11.41",
       "details": "Successfully generated 20/20 secp256k1 keypairs with valid did:ethr:4321:0x... checksum addresses."
     },
     {
@@ -22,7 +22,7 @@
       "passed": 30,
       "failed": 0,
       "status": "PASS",
-      "avgLatencyMs": "6.83",
+      "avgLatencyMs": "10.40",
       "details": "Signed 30/30 W3C VC JWTs via secp256k1 algorithm with verified document SHA-256 pre-image binding."
     },
     {
@@ -44,7 +44,7 @@
       "passed": 30,
       "failed": 0,
       "status": "PASS",
-      "avgLatencyMs": "11.62",
+      "avgLatencyMs": "18.74",
       "details": "Verified 30/30 VP presentations with strict nonce/audience replay protection and 100% detection of unauthorized third-party presentation theft."
     },
     {
@@ -66,7 +66,7 @@
       "passed": 20,
       "failed": 0,
       "status": "PASS",
-      "avgLatencyMs": "7.00",
+      "avgLatencyMs": "9.97",
       "details": "Executed 20/20 selective-disclosure presentations shielding sensitive attributes (GPA, Student ID) behind SHA-256 blind commitments while verifying authenticity."
     }
   ]

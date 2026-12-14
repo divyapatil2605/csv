@@ -1,0 +1,113 @@
+# ssi-3vm: what it is and where it is weak
+
+Reviewed at commit `b6828ad` (read-only review, nothing changed in the repo).
+
+## Part 1. What the project is
+
+ssi-3vm is a **Self-Sovereign Identity (SSI) demo for academic credentials**, split across three "VMs" (roles) plus shared infrastructure. A university issues a signed digital degree to a student, the student keeps it in their own wallet, and an employer verifies it without calling the university, by checking signatures and an Ethereum smart contract.
+
+It follows the W3C Verifiable Credentials model:
+
+- **DID** (Decentralized Identifier): every party is identified as `did:ethr:4321:<ethereum address>`. The key pair behind that address signs things. Chain id 4321 is a private Geth network.
+- **VC** (Verifiable Credential): a JWT signed (ES256K / secp256k1) by the issuer, containing claims such as degree, major, GPA.
+- **VP** (Verifiable Presentation): the holder wraps one or more VCs in a JWT signed with their own key, proving they are the subject.
+
+### Components
+
+| Role | Folder | Port | What it does |
+|---|---|---|---|
+| Issuer backend | `issuer-vm/issuer-service/app.js` | 3000 | Express API. Holds `ISSUER_PK`, signs VCs (`lib/vc.js`), keeps a JSON "database" of students, templates, bulk batches and claim tokens (`lib/db.js`, `data/database.json`), anchors VC ids on chain, pushes VCs to the mediator. Also a simulated Azure AD SSO login. |
+| Issuer dashboard | `issuer-vm/issuer-dashboard` | 5173 | React/Vite admin UI: approve proposals, bulk issue to a roster, manage templates, revoke. |
+| Holder wallet | `holder-vm/holder-wallet` | 5174 | React/Vite student wallet. Creates or picks a key pair, receives VCs over WebSocket, builds VPs (including a selective-disclosure mode), claims bulk-issued VCs by token, "Google Wallet" pass export (simulated). |
+| Holder agent | `holder-vm/holder-agent/index.js` | 3001 | Dev stub for DIDComm pack/unpack; no real encryption. |
+| DIDComm mediator | `didcomm-mediator/app.js` | 4000 | Mailbox relay. `POST /send` with `X-Recipient-DID` queues a message; wallets connect over WebSocket and `subscribe` with their DID to receive it. |
+| Verifier agent | `verifier-vm/verifier-agent/index.js`, `lib/verify.js` | 8081 | Express API. Verifies a VP/VC JWT (signature via DID resolution, then on-chain status in VCRegistry), keeps records, runs "hiring campaigns" where candidates submit VPs, bulk verify, CSV export. |
+| Verifier portal | `verifier-vm/verifier-wallet` | 5175 | React/Vite UI for the verifier. |
+| Blockchain | `blockchain/` | 8545 (Geth) | `contracts/VCRegistry.sol` (VC registry with revocation, tenant id, ERC-2771 meta-tx forwarder) plus scripts to deploy, register DIDs, issue, revoke, verify. Uses the standard `EthereumDIDRegistry` for DID documents. |
+| Deployment | `docker-compose.yml`, `nginx.conf`, `start-all.bat` | | Compose runs mediator, issuer, holder agent, verifier, plus Postgres and Redis (declared but the code uses JSON files). nginx fronts everything on `verifiable.id` with TLS. |
+
+### End-to-end flow
+
+1. **Setup**: deploy `EthereumDIDRegistry` and `VCRegistry` to Geth; register the issuer DID.
+2. **Issuance**: an admin approves a request, or bulk-issues to a roster. The issuer hashes any uploaded document (SHA-256), signs a VC JWT with `ISSUER_PK`, records the VC id in `VCRegistry`, and posts the JWT to the mediator for the student's DID. For bulk issuance it instead creates a claim token link (`/claim?token=...`); the student opens it and the VC is re-issued bound to their wallet DID.
+3. **Delivery**: the wallet subscribes to the mediator over WebSocket and receives queued VCs; it stores them in browser `localStorage`.
+4. **Presentation**: the wallet wraps the VC(s) in a VP JWT signed with the student's key (optionally redacting fields), and submits it to the verifier via REST, QR, or a campaign link.
+5. **Verification**: the verifier resolves the issuer and holder DIDs on chain, checks JWT signatures, queries `VCRegistry` for existence/revocation, then applies rules and records the result.
+
+The repo also carries a lot of report material (`*.docx`, `*.html`, `*.md` specs, test evidence, `run_part*_tests.mjs` functional and performance tests).
+
+## Part 2. Top security issues
+
+Ordered by impact. Line numbers are from commit `b6828ad`.
+
+### 1. Critical: verifier accepts credentials whose signatures fail
+`verifier-vm/verifier-agent/lib/verify.js:87-99` and `:145-147`
+
+If `verifyPresentation` throws (bad or missing signature), the code falls back to `safeDecodeJwt` and still sets `result.vp.isValid = true`. The same happens for each VC: when `verifyCredential` fails, it just decodes the payload. It also accepts a VC passed as a plain JSON object (`directVcObj`, line 139) with no signature check at all. At `:218` a VC with no id is marked `isValid = true` ("Valid signature even if unindexed vcId") even though no signature was verified. Net effect: anyone can forge a degree with any GPA by hand-writing an unsigned JWT or JSON object.
+
+**Fix**: fail closed. Treat a failed `verifyPresentation`/`verifyCredential` as invalid, delete the decode fallbacks and the `directVcObj` path (or verify its embedded proof), and require a vcId plus a successful on-chain check before `isValid = true`.
+
+### 2. Critical: no issuer trust check; anyone can register a "valid" VC on chain
+`verifier-vm/verifier-agent/lib/verify.js:15` (unused), `blockchain/contracts/VCRegistry.sol:71-76`
+
+`TRUSTED_ISSUER_DID` is declared but never used, so a VC signed by any DID passes. Separately, `issueVCTenant` in the contract is `public` with no access control, so any address can register any unused vcId, and the verifier's on-chain check only asks whether the id exists. An attacker can self-issue a credential and anchor it.
+
+**Fix**: in the verifier, require `payload.iss` to be in an allow-list of trusted issuer DIDs, and require that the on-chain record's `issuer` equals that DID's address. In the contract, restrict issuance to registered issuers (an `onlyRegisteredIssuer` role set by the owner). Note also that the verifier calls `isValidVC(bytes32)` (`verify.js:18`) which does not exist in `VCRegistry.sol` (ids are `string`), so the deployed contract and the source may differ; inferred from reading, worth confirming.
+
+### 3. Critical: issuer admin API has no authentication
+`issuer-vm/issuer-service/app.js:24` (`cors()` open to all), and every route: approve `:132`, proactive issue `:242`, bulk issue `:382`, create/delete template `:564`/`:591`, template issue `:602`, revoke `:693`, student list with PII `:371`.
+
+Anyone who can reach port 3000 (it is published in `docker-compose.yml` and proxied by nginx at `/issuer/`) can issue signed degrees to any DID with any claims, revoke real credentials, and download all student records.
+
+**Fix**: put all admin routes behind real authentication (verify an OIDC id token or a signed session), add role checks, restrict CORS to the dashboard origin, and do not expose port 3000 publicly.
+
+### 4. High: fake SSO login
+`issuer-vm/issuer-service/app.js:298-334`
+
+`/auth/sso/login` returns `authenticated: true` for any `userEmail`; the `idToken` is never verified, and the returned `sessionToken` is not stored or checked anywhere.
+
+**Fix**: verify the Azure AD id token signature against Microsoft's JWKS, check `aud`, `iss`, `tid`, expiry, then issue a server-side session and enforce it on the routes in issue 3.
+
+### 5. High: private keys committed to the repo
+- `holder-vm/holder-wallet/src/App.jsx:53`, `:62`, `:71`: three hardcoded holder private keys shipped in the browser bundle.
+- `run_part1_tests.mjs:96`, `:238`, `:380`: an issuer private key (`0xc175…`); the docs even use it in place of an address in the example `iss` DID (`SYSTEM_TECHNICAL_DEEP_DIVE.md`).
+- `blockchain/deploy-vc-registry.js:21`: the well-known Hardhat account #0 key (public, fine only for a local dev chain).
+
+**Fix**: treat all of these keys as compromised; rotate any that are used on a shared chain (especially the issuer key, if it is the real `ISSUER_PK`). Load keys from environment or a secrets manager, remove the presets from the wallet build, and scrub git history (`git filter-repo`) if the repo is or becomes public. Add a secret scanner (gitleaks) to CI.
+
+### 6. High: mediator lets anyone read anyone's mail
+`didcomm-mediator/app.js:31`
+
+A WebSocket client just sends `{"type":"subscribe","did":"<any DID>"}` and receives that DID's queued credentials, which are then deleted from the mailbox. No proof of key control; messages are not encrypted (the holder agent's pack/unpack is a stub). `POST /send` is also unauthenticated, so anyone can inject messages into any wallet.
+
+**Fix**: on subscribe, send a random challenge and require a signature from the DID's key (verify against the resolved DID document). Encrypt payloads to the recipient (real DIDComm authcrypt/anoncrypt). Authenticate senders on `/send`.
+
+### 7. Medium: wallet keys stored in browser localStorage
+`holder-vm/holder-wallet/src/App.jsx:156` stores `authSession` including `privateKey` in `localStorage`, readable by any XSS or browser extension.
+
+**Fix**: keep the key in a non-extractable WebCrypto key or an encrypted keystore unlocked by a passphrase; never persist the raw hex key.
+
+### 8. Medium: infrastructure defaults
+- `docker-compose.yml:64`: hardcoded Postgres password; `:66` and `:73` publish Postgres and Redis (no password) on all interfaces.
+- All services publish their ports directly, bypassing nginx TLS.
+- `.gitignore` is broken: it contains a PowerShell here-string (`@"` … `"@ | Set-Content .gitignore`) rather than plain patterns; the inner lines still work but it should be cleaned.
+
+**Fix**: move passwords to an `.env` file (git-ignored) or Docker secrets, drop the host port mappings for Postgres/Redis (or bind to `127.0.0.1`), set a Redis password, and publish only nginx.
+
+### 9. Medium: student PII and test data committed
+`issuer-vm/issuer-service/data/database.json`, `verifier-vm/verifier-agent/data/verifier_db.json`, `issuer-vm/issuer-service/pendingProposals.json` contain names, emails, GPAs and credential JWTs. Even if synthetic, the runtime writes real data into these tracked files.
+
+**Fix**: git-ignore the `data/` files, ship a seed/example file instead, and move storage to the Postgres that compose already defines.
+
+### 10. Low: other hardening
+- No rate limiting, `helmet`, or input schema validation on any Express API; verifier accepts 10 MB bodies (`verifier-agent/index.js:16`).
+- Claim tokens (`app.js:397`) never expire.
+- `VCRegistry.sol` `_msgSender` uses `shrinkptr` (not a valid Yul builtin), so the committed source likely does not compile as-is; worth confirming against what is deployed.
+- The OWASP ZAP workflow (`.github/workflows/main.yml`) targets a placeholder URL and has `fail_action: false`, so it currently checks nothing. Add `npm audit` / Dependabot and CodeQL for code-level coverage.
+
+## Suggested order of work
+1. Make the verifier fail closed and enforce trusted issuers (issues 1 and 2).
+2. Add authentication to the issuer API and real SSO verification (3 and 4).
+3. Rotate and remove committed keys, add gitleaks (5).
+4. Challenge-response on the mediator (6).
+5. Infra and data hygiene (7 to 10).

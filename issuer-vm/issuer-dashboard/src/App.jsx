@@ -7,6 +7,24 @@ const CHAIN_ID = parseInt(import.meta.env.VITE_CHAIN_ID || '4321');
 
 const REGISTERED_CANDIDATES = [
   {
+    id: 'geth-student-1',
+    name: 'Geth Student Candidate (Account 2)',
+    studentId: '2026-GETH-001',
+    role: 'Computer Science & Distributed Systems',
+    gpa: '3.98',
+    did: 'did:ethr:4321:0x81c0e932dc0aed833fad0ec2e924fd972d86ed8e',
+    recommendedDegree: 'Bachelor of Science in Computer Science & AI',
+  },
+  {
+    id: 'geth-candidate-2',
+    name: 'Geth Candidate (Account 3)',
+    studentId: '2026-GETH-002',
+    role: 'Cloud Engineering & Cybersecurity',
+    gpa: '3.91',
+    did: 'did:ethr:4321:0x88d8c4711920f78ecdb9516f32eab492ba69130d',
+    recommendedDegree: 'Master of Science in Cybersecurity & Blockchain',
+  },
+  {
     id: 'alex-rivera',
     name: 'Alex Rivera',
     studentId: '2026-CS-8842',
@@ -392,7 +410,7 @@ export default function App() {
       ['Issued At', issuedAt],
       ['Issuing Institution', institution],
       ['Recipient DID', subjectDid],
-      ['Smart Contract', 'VCRegistry.sol (0x7f347d1AFb2E5D47eD85FB67E8181d6DaBB37645)'],
+      ['Smart Contract', 'VCRegistry.sol (0x5602E8587Cf94EaA7f42A6869800aaA657c209Eb)'],
       ['Credential Claims', claims],
       ['Status', 'ACTIVE & UNREVOKED'],
     ];

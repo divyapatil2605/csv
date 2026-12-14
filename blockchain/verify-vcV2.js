@@ -10,7 +10,7 @@ async function main() {
   const { vcJwt } = JSON.parse(fs.readFileSync("vc.json", "utf-8"));
 
   // 2) Setup DID Resolver (for your private chain)
-  const rpcUrl = process.env.RPC_URL || "http://192.168.245.65:8545"; // your Geth node
+  const rpcUrl = process.env.RPC_URL || "http://192.168.233.65:8545"; // your Geth node
   const chainId = 4321;
   const registry = process.env.DEPLOYED_ADDR;
 

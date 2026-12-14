@@ -1,12 +1,29 @@
-import { ethers } from 'ethers';
-import fs from 'fs-extra';
+import { createRequire } from 'module';
 import path from 'path';
-import solc from 'solc';
-import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 
+const require = createRequire(import.meta.url);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+function loadModule(name) {
+    const dirs = [
+        path.resolve(__dirname, '../issuer-vm/issuer-service/node_modules'),
+        path.resolve(__dirname, '../verifier-vm/verifier-agent/node_modules'),
+        path.resolve(__dirname, '../didcomm-mediator/node_modules')
+    ];
+    for (const d of dirs) {
+        try {
+            return require(path.join(d, name));
+        } catch (e) {}
+    }
+    return require(name);
+}
+
+const { ethers } = loadModule('ethers');
+const fs = loadModule('fs-extra');
+const solc = loadModule('solc');
+const dotenv = loadModule('dotenv');
 
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
@@ -30,6 +47,7 @@ async function main() {
             },
         },
         settings: {
+            evmVersion: 'paris',
             outputSelection: {
                 '*': {
                     '*': ['*'],
@@ -51,7 +69,14 @@ async function main() {
     const factory = new ethers.ContractFactory(abi, bytecode, wallet);
     console.log('Deploying VCRegistry contract...');
     const vcRegistry = await factory.deploy();
-    await vcRegistry.waitForDeployment ? await vcRegistry.waitForDeployment() : await vcRegistry.deployed();
+    const txHash = vcRegistry.deploymentTransaction() ? vcRegistry.deploymentTransaction().hash : 'unknown';
+    console.log(`Transaction broadcasted to Geth! Tx Hash: ${txHash}`);
+    console.log('Waiting for block confirmation... (Please ensure Geth mining is active: miner.start(1))');
+    if (vcRegistry.waitForDeployment) {
+        await vcRegistry.waitForDeployment();
+    } else {
+        await vcRegistry.deployed();
+    }
 
     const deployedAddress = vcRegistry.target || vcRegistry.address;
     console.log(`VCRegistry contract deployed to: ${deployedAddress}`);

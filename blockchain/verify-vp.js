@@ -75,7 +75,7 @@ async function main() {
 
   // Configure private Geth resolver
   const chainId = parseInt(process.env.CHAIN_ID || "4321");
-  const rpcUrl = process.env.RPC_URL || "http://192.168.245.65:8545";
+  const rpcUrl = process.env.RPC_URL || "http://192.168.233.65:8545";
   const registry = process.env.ETHR_DID_REGISTRY_ADDRESS || process.env.DEPLOYED_ADDR || "0x0130110D59e0b9475642D5c12dd616B3c4ede79A";
 
   const ethrDidResolver = getResolver({

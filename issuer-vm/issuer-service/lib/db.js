@@ -175,16 +175,24 @@ class Database {
       this.data = JSON.parse(content);
       
       // Ensure collections exist
-      if (!this.data.templates || this.data.templates.length === 0) {
+      if (!Array.isArray(this.data.templates) || this.data.templates.length === 0) {
         this.data.templates = [...DEFAULT_TEMPLATES];
         await this.save();
       }
-      if (!this.data.issued_credentials) {
+      if (!Array.isArray(this.data.issued_credentials)) {
         this.data.issued_credentials = [];
         await this.save();
       }
-      if (!this.data.students || this.data.students.length === 0) {
+      if (!Array.isArray(this.data.students) || this.data.students.length === 0) {
         this.data.students = INITIAL_SEED_STUDENTS;
+        await this.save();
+      }
+      if (!Array.isArray(this.data.claims)) {
+        this.data.claims = [];
+        await this.save();
+      }
+      if (!Array.isArray(this.data.issuance_batches)) {
+        this.data.issuance_batches = [];
         await this.save();
       }
     } catch (e) {
@@ -230,6 +238,7 @@ class Database {
   // --- Batch & Claim Methods ---
   async createBatch(batchRecord) {
     if (!this.initialized) await this.init();
+    if (!Array.isArray(this.data.issuance_batches)) this.data.issuance_batches = [];
     this.data.issuance_batches.unshift(batchRecord);
     await this.save();
     return batchRecord;
@@ -237,6 +246,7 @@ class Database {
 
   async createClaim(claimRecord) {
     if (!this.initialized) await this.init();
+    if (!Array.isArray(this.data.claims)) this.data.claims = [];
     this.data.claims.push(claimRecord);
     await this.save();
     return claimRecord;

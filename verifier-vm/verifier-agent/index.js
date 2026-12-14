@@ -8,7 +8,13 @@ import { randomBytes, createHash } from 'crypto';
 import { verifierDb } from './lib/db.js';
 import * as ethers from 'ethers';
 import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 dotenv.config();
+dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 const app = express();
 const server = http.createServer(app);
@@ -60,7 +66,7 @@ app.use((req, res, next) => {
 app.use(bodyParser.json({ limit: '2mb' }));
 
 const MEDIATOR_URL = process.env.MEDIATOR_URL || 'http://127.0.0.1:4000';
-const RPC_URL = process.env.RPC_URL || 'http://192.168.245.65:8545';
+const RPC_URL = process.env.RPC_URL || 'http://192.168.233.65:8545';
 const ethProvider = new ethers.JsonRpcProvider(RPC_URL);
 
 let mediatorWs = null;
@@ -382,7 +388,7 @@ app.get('/api/analytics/realtime', async (req, res) => {
         rpcUrl: RPC_URL,
         blockHeight: blockNumber,
         isMining,
-        vcRegistry: "0x7f347d1AFb2E5D47eD85FB67E8181d6DaBB37645",
+        vcRegistry: process.env.VC_REGISTRY_ADDRESS || "0x5602E8587Cf94EaA7f42A6869800aaA657c209Eb",
         didRegistry: "0x0130110D59e0b9475642D5c12dd616B3c4ede79A",
         status: "HEALTHY_ONLINE"
       },

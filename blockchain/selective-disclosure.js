@@ -42,10 +42,10 @@ try {
   } catch (err) {}
 }
 
-const RPC_URL = process.env.RPC_URL || "http://192.168.245.65:8545";
+const RPC_URL = process.env.RPC_URL || "http://192.168.233.65:8545";
 const CHAIN_ID = parseInt(process.env.CHAIN_ID || "4321");
 const ETHR_DID_REGISTRY_ADDRESS = process.env.ETHR_DID_REGISTRY_ADDRESS || process.env.DEPLOYED_ADDR || "0x0130110D59e0b9475642D5c12dd616B3c4ede79A";
-const VC_REGISTRY_ADDRESS = process.env.VC_REGISTRY_ADDRESS || process.env.VC_REGISTRY_ADDR || "0x7f347d1AFb2E5D47eD85FB67E8181d6DaBB37645";
+const VC_REGISTRY_ADDRESS = process.env.VC_REGISTRY_ADDRESS || process.env.VC_REGISTRY_ADDR || "0x5602E8587Cf94EaA7f42A6869800aaA657c209Eb";
 
 // Helper to compute SHA-256 blind digest
 function sha256(data) {

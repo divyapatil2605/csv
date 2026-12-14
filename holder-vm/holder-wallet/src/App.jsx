@@ -31,12 +31,30 @@ import './index.css';
 // --- CONFIGURATION ---
 const MEDIATOR_URL = import.meta.env.VITE_MEDIATOR_URL || 'http://127.0.0.1:4000';
 const ISSUER_DID = import.meta.env.VITE_ISSUER_DID || 'did:ethr:4321:0xB00721C14067984af0d3B340Ac0CD1034cD78f8f';
-const RPC_URL = import.meta.env.VITE_RPC_URL || 'http://127.0.0.1:8545';
+const RPC_URL = import.meta.env.VITE_RPC_URL || 'http://192.168.233.65:8545';
 const CHAIN_ID = parseInt(import.meta.env.VITE_CHAIN_ID || '4321');
 const ETHR_DID_REGISTRY_ADDRESS = import.meta.env.VITE_ETHR_DID_REGISTRY_ADDRESS || '0x0130110D59e0b9475642D5c12dd616B3c4ede79A';
 
 // Sanitized Preset Profiles - OWASP A02 & A04: Zero hardcoded plaintext private keys in source
 const PRESET_USER_PROFILES = [
+  {
+    id: 'geth-student-1',
+    name: 'Geth Student Candidate (Account 2)',
+    role: 'Computer Science Student',
+    studentId: '2026-GETH-001',
+    userEmail: 'geth.student@university.edu',
+    address: '0x81c0e932dc0aed833fad0ec2e924fd972d86ed8e',
+    avatar: '🎓',
+  },
+  {
+    id: 'geth-candidate-2',
+    name: 'Geth Candidate (Account 3)',
+    role: 'Cloud Engineering & Cybersecurity',
+    studentId: '2026-GETH-002',
+    userEmail: 'geth.candidate@university.edu',
+    address: '0x88d8c4711920f78ecdb9516f32eab492ba69130d',
+    avatar: '💻',
+  },
   {
     id: 'alex-rivera',
     name: 'Alex Rivera',

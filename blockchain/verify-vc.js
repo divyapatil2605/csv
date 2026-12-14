@@ -6,7 +6,7 @@ const { verifyCredential } = require("did-jwt-vc");
 const fs = require("fs");
 
 async function main() {
-  const rpcUrl = process.env.RPC_URL || "http://192.168.245.65:8545";
+  const rpcUrl = process.env.RPC_URL || "http://192.168.233.65:8545";
    
   const chainId = 4321; // your private chain
   const registry = process.env.DEPLOYED_ADDR;

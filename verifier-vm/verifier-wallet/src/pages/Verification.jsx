@@ -1093,7 +1093,7 @@ export default function Verification() {
                         {firstVc?.onChainValid !== false ? '✅ Active on VCRegistry.sol' : '⚠️ Unconfirmed / Revoked'}
                       </div>
                       <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>
-                        RPC: http://192.168.245.65:8545 (Chain 4321)
+                        RPC: http://192.168.233.65:8545 (Chain 4321)
                       </div>
                     </div>
                   </div>
@@ -1729,7 +1729,7 @@ export default function Verification() {
                 <div style={{ background: 'rgba(255,255,255,0.05)', padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)' }}>
                   <span style={{ color: '#94a3b8', fontSize: '11px', textTransform: 'uppercase', display: 'block' }}>VC REGISTRY CONTRACT</span>
                   <div style={{ fontSize: '12px', fontFamily: 'monospace', color: '#a78bfa', marginTop: '4px' }}>
-                    0x7f347d1AFb2E5D47eD85FB67E8181d6DaBB37645
+                    {analyticsData?.blockchain?.vcRegistry || "0x5602E8587Cf94EaA7f42A6869800aaA657c209Eb"}
                   </div>
                 </div>
 
@@ -1743,7 +1743,7 @@ export default function Verification() {
                 <div style={{ background: 'rgba(255,255,255,0.05)', padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)' }}>
                   <span style={{ color: '#94a3b8', fontSize: '11px', textTransform: 'uppercase', display: 'block' }}>RPC ENDPOINT</span>
                   <div style={{ fontSize: '12px', fontFamily: 'monospace', color: '#4ade80', marginTop: '4px' }}>
-                    http://192.168.245.65:8545
+                    http://192.168.233.65:8545
                   </div>
                 </div>
               </div>
